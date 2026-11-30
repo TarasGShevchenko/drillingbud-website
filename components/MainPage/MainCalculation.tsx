@@ -1,11 +1,21 @@
 'use client'
 
-import { ChangeEvent, SubmitEvent, useState } from 'react'
-import { motion } from 'framer-motion'
+import { ChangeEvent, DragEvent, SubmitEvent, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { ChevronDown, Paperclip, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { FieldError, Reveal } from '@/components'
-import { formatPhoneNumber, getPhoneError, PhoneError, trackConversion } from '@/utils'
+import {
+  FILE_ACCEPT,
+  FilesError,
+  formatFileSize,
+  formatPhoneNumber,
+  getFilesError,
+  getPhoneError,
+  PhoneError,
+  trackConversion,
+} from '@/utils'
 
 // Values go to Telegram in Ukrainian whatever the page language; labels are translated
 const PILE_TYPES = [
@@ -40,6 +50,11 @@ export default function MainCalculation() {
 
   const [errors, setErrors] = useState(initialErrors)
 
+  const [files, setFiles] = useState<File[]>([])
+  const [filesError, setFilesError] = useState<FilesError>('')
+  const [filesOpen, setFilesOpen] = useState(false)
+  const [isDragging, setIsDragging] = useState(false)
+
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
@@ -61,6 +76,30 @@ export default function MainCalculation() {
     }
   }
 
+  // Adds to the files already picked; a selection that breaks a limit is dropped as a whole
+  const addFiles = (added: File[]) => {
+    const next = [...files, ...added]
+    const error = getFilesError(next)
+    setFilesError(error)
+    if (!error) setFiles(next)
+  }
+
+  const handleFilesChange = (e: ChangeEvent<HTMLInputElement>) => {
+    addFiles(Array.from(e.target.files ?? []))
+    e.target.value = ''
+  }
+
+  const handleDrop = (e: DragEvent<HTMLLabelElement>) => {
+    e.preventDefault()
+    setIsDragging(false)
+    addFiles(Array.from(e.dataTransfer.files))
+  }
+
+  const removeFile = (index: number) => {
+    setFiles((prev) => prev.filter((_, i) => i !== index))
+    setFilesError('')
+  }
+
   const validateForm = () => {
     const newErrors = {
       name: formData.name.trim() ? ('' as const) : ('nameRequired' as const),
@@ -78,13 +117,13 @@ export default function MainCalculation() {
     setIsSubmitting(true)
 
     try {
-      const response = await fetch('/api/contact', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ type: 'calculation', ...formData }),
-      })
+      const body = new FormData()
+      body.append('type', 'calculation')
+      Object.entries(formData).forEach(([key, value]) => body.append(key, value))
+      files.forEach((file) => body.append('files', file, file.name))
+
+      // No Content-Type header: the browser sets multipart/form-data with the boundary
+      const response = await fetch('/api/contact', { method: 'POST', body })
 
       if (!response.ok) {
         throw new Error('Request failed')
@@ -97,6 +136,9 @@ export default function MainCalculation() {
         setSubmitted(false)
         setFormData(initialFormData)
         setErrors(initialErrors)
+        setFiles([])
+        setFilesError('')
+        setFilesOpen(false)
       }, 4000)
     } catch (error) {
       console.error('Error send msg:', error)
@@ -205,6 +247,89 @@ export default function MainCalculation() {
                       className={`${inputClass} border-zinc-700 focus:border-white/50`}
                     />
                   </label>
+                </div>
+
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setFilesOpen((open) => !open)}
+                    aria-expanded={filesOpen}
+                    className="flex items-center gap-2 text-gh-muted transition hover:text-amber-400 dark:text-zinc-400"
+                  >
+                    <Paperclip className="h-5 w-5 shrink-0" />
+                    <span>
+                      {t('attach')}
+                      {files.length > 0 && ` (${files.length})`}
+                    </span>
+                    <ChevronDown
+                      className={`h-5 w-5 shrink-0 transition-transform ${filesOpen ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+
+                  <AnimatePresence initial={false}>
+                    {filesOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.2, ease: 'easeOut' }}
+                        className="overflow-hidden"
+                      >
+                        <label
+                          onDragOver={(e) => {
+                            e.preventDefault()
+                            setIsDragging(true)
+                          }}
+                          onDragLeave={() => setIsDragging(false)}
+                          onDrop={handleDrop}
+                          className={`mt-3 block cursor-pointer rounded-2xl border border-dashed px-5 py-6 text-center transition has-focus-visible:border-white/50 ${
+                            isDragging
+                              ? 'border-amber-400'
+                              : 'border-zinc-700 hover:border-zinc-500'
+                          }`}
+                        >
+                          <span className="block text-gh-fg dark:text-white">{t('dropzone')}</span>
+                          <span className="mt-2 block text-xs text-gh-muted dark:text-zinc-500">
+                            {t('attachHint')}
+                          </span>
+                          <input
+                            type="file"
+                            multiple
+                            accept={FILE_ACCEPT}
+                            onChange={handleFilesChange}
+                            className="sr-only"
+                          />
+                        </label>
+                        <FieldError message={filesError && t(filesError)} />
+
+                        {files.length > 0 && (
+                          <ul className="mt-3 space-y-2">
+                            {files.map((file, index) => (
+                              <li
+                                key={`${file.name}-${index}`}
+                                className="flex items-center gap-3 rounded-2xl border border-zinc-700 bg-white px-4 py-2 dark:bg-zinc-800"
+                              >
+                                <span className="min-w-0 flex-1 truncate text-gh-fg dark:text-white">
+                                  {file.name}
+                                </span>
+                                <span className="shrink-0 text-sm text-gh-muted dark:text-zinc-400">
+                                  {formatFileSize(file.size)}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => removeFile(index)}
+                                  aria-label={t('removeFile')}
+                                  className="shrink-0 rounded-full p-1 text-gh-muted transition hover:text-amber-400 dark:text-zinc-400"
+                                >
+                                  <X className="h-4 w-4" />
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               </div>
 
