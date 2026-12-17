@@ -2,6 +2,8 @@
 import { motion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 
+import { Link } from '@/i18n/navigation'
+
 const EMAIL = process.env.NEXT_PUBLIC_EMAIL
 const PHONE = process.env.NEXT_PUBLIC_PHONE
 
@@ -79,6 +81,12 @@ export default function Footer() {
 
         <div className="mt-16 border-t border-zinc-900 pt-8 text-center text-sm text-gh-muted dark:text-zinc-500">
           © {currentYear} Drilling Bud. All Rights Reserved.
+          <Link
+            href="/privacy"
+            className="mt-2 block transition-colors hover:text-gh-fg dark:hover:text-white"
+          >
+            {t('privacy')}
+          </Link>
         </div>
       </div>
     </footer>

@@ -7,6 +7,7 @@ const PAGES = [
   { href: '/', priority: 1 },
   { href: '/equipments', priority: 0.9 },
   { href: '/contacts', priority: 0.8 },
+  { href: '/privacy', priority: 0.3 },
 ]
 
 export default function sitemap(): MetadataRoute.Sitemap {

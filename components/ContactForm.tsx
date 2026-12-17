@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 
 import { FieldError, Reveal } from '@/components'
+import { Link } from '@/i18n/navigation'
 import { formatPhoneNumber, getPhoneError, PhoneError, trackConversion } from '@/utils'
 
 // Values go to Telegram in Ukrainian whatever the page language; labels are translated
@@ -196,7 +197,18 @@ export default function ContactForm() {
                 {isSubmitting ? tForm('submitting') : t('submit')}
               </button>
 
-              <p className="mt-6 text-xs text-gh-muted dark:text-zinc-500">{tForm('consent')}</p>
+              <p className="mt-6 text-xs text-gh-muted dark:text-zinc-500">
+                {tForm.rich('consent', {
+                  link: (chunks) => (
+                    <Link
+                      href="/privacy"
+                      className="underline hover:text-gh-fg dark:hover:text-white"
+                    >
+                      {chunks}
+                    </Link>
+                  ),
+                })}
+              </p>
             </Reveal>
           </form>
         )}

@@ -2,6 +2,7 @@ export * from './seo'
 export * from './phone'
 export * from './theme'
 export * from './ads'
+export * from './upload'
 
 export const goToContacts = () => {
   const contacts = document.getElementById('contacts')
