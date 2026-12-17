@@ -6,6 +6,7 @@ import { ChevronDown, Paperclip, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { FieldError, Reveal } from '@/components'
+import { Link } from '@/i18n/navigation'
 import {
   FILE_ACCEPT,
   FilesError,
@@ -383,7 +384,16 @@ export default function MainCalculation() {
                     {isSubmitting ? tForm('submitting') : t('submit')}
                   </button>
                   <p className="mt-4 text-center text-xs text-gh-muted dark:text-zinc-500">
-                    {tForm('consent')}
+                    {tForm.rich('consent', {
+                      link: (chunks) => (
+                        <Link
+                          href="/privacy"
+                          className="underline hover:text-gh-fg dark:hover:text-white"
+                        >
+                          {chunks}
+                        </Link>
+                      ),
+                    })}
                   </p>
                 </div>
               </div>

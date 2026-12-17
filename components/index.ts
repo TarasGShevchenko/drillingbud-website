@@ -13,6 +13,8 @@ import ContactsHero from '@/components/ContacsPage/ContactsHero'
 import ContactsInfo from '@/components/ContacsPage/ContactsInfo'
 import ContactsMap from '@/components/ContacsPage/ContactsMap'
 
+import PrivacyContent from '@/components/PrivacyPage/PrivacyContent'
+
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import EquipmentsSlider from '@/components/EquipmentsSlider'
@@ -42,6 +44,8 @@ export {
   ContactsHero,
   ContactsInfo,
   ContactsMap,
+  // privacy
+  PrivacyContent,
   // footer
   Footer,
   // ...rest
